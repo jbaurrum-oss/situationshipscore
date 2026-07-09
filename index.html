@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Situationship Score</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#160A0D; --surface:#231114; --surface-2:#2E1519; --text:#F7EDE8; --muted:#B08C8C;
+    --red:#E63950; --yellow:#FFC93C; --green:#5FD088; --line: rgba(247,237,232,0.10);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse 700px 450px at 10% -10%, rgba(230,57,80,0.22), transparent 60%),
+      radial-gradient(ellipse 600px 450px at 105% 15%, rgba(255,201,60,0.10), transparent 55%),
+      var(--bg);
+    color:var(--text); font-family:'Space Grotesk', sans-serif; min-height:100vh;
+  }
+  .wrap{ max-width:460px; margin:0 auto; min-height:100vh; padding:26px 20px 50px; display:flex; flex-direction:column; }
+  .brand{ display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; }
+  .wordmark{ font-family:'Fraunces', serif; font-weight:700; font-size:22px; }
+  .wordmark span{ color:var(--red); }
+  .tag{ font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase; border:1px solid var(--line); padding:5px 9px; border-radius:100px; cursor:pointer; }
+
+  .screen{ display:none; flex:1; flex-direction:column; }
+  .screen.active{ display:flex; }
+
+  .flag-row{ display:flex; justify-content:center; gap:10px; margin:8px 0 22px; font-size:34px; }
+  h1{ font-family:'Fraunces', serif; font-weight:700; font-size:28px; line-height:1.2; text-align:center; margin:0 0 10px; }
+  p.sub{ text-align:center; color:var(--muted); font-size:14px; line-height:1.55; max-width:330px; margin:0 auto 24px; }
+
+  textarea{
+    width:100%; min-height:140px; background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    padding:16px; color:var(--text); font-family:'Space Grotesk', sans-serif; font-size:14.5px; line-height:1.5;
+    resize:vertical; margin-bottom:14px;
+  }
+  textarea::placeholder{ color:var(--muted); }
+  input.code-input{
+    width:100%; background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    padding:16px; color:var(--text); font-family:'JetBrains Mono', monospace; font-size:20px; letter-spacing:0.2em;
+    text-align:center; text-transform:uppercase; margin-bottom:14px;
+  }
+
+  .btn{ border:none; border-radius:14px; padding:16px; font-family:'Space Grotesk', sans-serif; font-weight:600; font-size:15px; cursor:pointer; width:100%; }
+  .btn:active{ transform:scale(0.985); }
+  .btn-primary{ background:linear-gradient(90deg, var(--red), #ff6b7f); color:#fff; box-shadow:0 10px 26px -10px rgba(230,57,80,0.55); }
+  .btn-secondary{ background:transparent; color:var(--text); border:1px solid var(--line); }
+  .btn-gold{ background:linear-gradient(90deg, var(--yellow), #ffb000); color:#241305; }
+  .btn-outline-gold{ background:transparent; color:var(--yellow); border:1px solid var(--yellow); }
+  .btn-row{ display:flex; gap:10px; margin-top:10px; }
+  .btn-row .btn{ flex:1; }
+
+  .choice-row{ display:flex; flex-direction:column; gap:12px; margin-top:auto; padding-top:16px; }
+
+  #loading{ align-items:center; justify-content:center; text-align:center; }
+  .spinner{ width:70px; height:70px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--red); animation:spin 0.9s linear infinite; margin-bottom:22px; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .load-text{ font-family:'Fraunces', serif; font-size:18px; }
+
+  .card{ background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:24px 20px; }
+  .score-wrap{ text-align:center; margin-bottom:18px; }
+  .score-num{ font-family:'Fraunces', serif; font-weight:700; font-size:58px; line-height:1; }
+  .score-label{ font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:var(--muted); margin-top:4px; }
+
+  .flags-list{ display:flex; flex-direction:column; gap:10px; margin:18px 0; }
+  .flag-item{ display:flex; gap:10px; align-items:flex-start; padding:12px 14px; background:var(--surface-2); border-radius:10px; }
+  .flag-icon{ font-size:16px; flex:none; }
+  .flag-text{ font-size:13px; line-height:1.45; }
+  .flag-text b{ display:block; font-weight:600; margin-bottom:2px; }
+
+  .verdict-box{ background:var(--surface-2); border-radius:12px; padding:14px 16px; font-size:13.5px; line-height:1.55; border:1px solid var(--line); margin-top:6px; }
+  .verdict-box b{ color:var(--yellow); }
+
+  .code-display{ text-align:center; margin:20px 0; }
+  .code-display .label{ font-size:12px; color:var(--muted); margin-bottom:8px; }
+  .code-box{ font-family:'JetBrains Mono', monospace; font-size:30px; letter-spacing:0.25em; font-weight:600; background:var(--surface-2); border:1px dashed var(--red); border-radius:12px; padding:14px; }
+
+  .paywall{ position:relative; }
+  .paywall-blur{ filter:blur(7px); pointer-events:none; user-select:none; }
+  .paywall-overlay{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:linear-gradient(180deg, rgba(22,10,13,0) 0%, rgba(22,10,13,0.92) 40%); padding:20px; text-align:center;
+  }
+  .paywall-overlay .lock{ font-size:26px; margin-bottom:8px; }
+  .paywall-overlay h3{ font-family:'Fraunces', serif; font-size:20px; margin:0 0 6px; }
+  .paywall-overlay p{ font-size:13px; color:var(--muted); margin:0 0 16px; max-width:280px; }
+
+  .guess-slider-wrap{ text-align:center; margin:26px 0 10px; }
+  .guess-num{ font-family:'Fraunces', serif; font-weight:700; font-size:54px; color:var(--yellow); margin-bottom:14px; }
+  input[type=range]{ width:100%; accent-color:var(--yellow); height:6px; }
+  .guess-hint{ text-align:center; font-size:12px; color:var(--muted); margin-top:10px; }
+
+  .compare-row{ display:flex; justify-content:space-around; margin:18px 0; text-align:center; }
+  .compare-item .num{ font-family:'Fraunces', serif; font-weight:700; font-size:34px; }
+  .compare-item .lbl{ font-size:10.5px; color:var(--muted); font-family:'JetBrains Mono', monospace; letter-spacing:0.1em; text-transform:uppercase; margin-top:2px; }
+  .compare-gap{ text-align:center; font-size:13px; color:var(--text); margin-bottom:10px; padding:10px; background:var(--surface-2); border-radius:10px; }
+
+  /* referral */
+  .referral-box{ background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-top:14px; }
+  .referral-top{ display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:8px; }
+  .referral-top .lbl{ color:var(--text); font-weight:500; }
+  .referral-top .val{ color:var(--yellow); font-family:'JetBrains Mono', monospace; }
+  .referral-track{ height:8px; background:rgba(255,255,255,0.07); border-radius:100px; overflow:hidden; }
+  .referral-fill{ height:100%; background:linear-gradient(90deg, var(--yellow), #ffb000); border-radius:100px; }
+  .referral-hint{ font-size:11px; color:var(--muted); margin-top:8px; line-height:1.4; }
+
+  /* leaderboard */
+  .lb-row{ display:flex; align-items:center; gap:12px; padding:14px; background:var(--surface); border:1px solid var(--line); border-radius:12px; margin-bottom:10px; }
+  .lb-rank{ font-family:'Fraunces', serif; font-weight:700; font-size:20px; color:var(--muted); width:28px; }
+  .lb-score{ font-family:'Fraunces', serif; font-weight:700; font-size:26px; }
+  .lb-meta{ flex:1; font-size:11.5px; color:var(--muted); font-family:'JetBrains Mono', monospace; }
+  .empty-lb{ text-align:center; color:var(--muted); font-size:13px; padding:40px 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="wordmark">situation<span>ship</span></div>
+    <div class="tag" id="leaderboardTag">🏆 Worst Scores</div>
+  </div>
+
+  <div class="screen active" id="landing">
+    <div class="flag-row">🚩🟡🚩</div>
+    <h1>Send this to them.<br>See who's more delusional.</h1>
+    <p class="sub">Paste your side, get an instant red-flag score. Send them the code. Whoever's more wrong owes the other dinner.</p>
+    <div class="choice-row">
+      <button class="btn btn-primary" id="startFresh">Get My Read</button>
+      <button class="btn btn-secondary" id="haveCode">I Have a Code</button>
+    </div>
+  </div>
+
+  <div class="screen" id="entryFresh">
+    <h1 style="font-size:22px;">Tell it like it is</h1>
+    <p class="sub">Paste texts, or just describe the situation in your own words.</p>
+    <textarea id="textFresh" placeholder="e.g. 'He said he's not looking for anything serious but texts me every night and gets weird when I mention other guys...'"></textarea>
+    <button class="btn btn-primary" id="submitFresh">Get My Score</button>
+    <button class="btn btn-secondary" id="backFromFresh" style="margin-top:10px;">Back</button>
+  </div>
+
+  <div class="screen" id="entryJoin">
+    <h1 style="font-size:22px;">Enter their code</h1>
+    <p class="sub">Then add your side of the story.</p>
+    <input type="text" class="code-input" id="codeInput" placeholder="XXXXX" maxlength="6">
+    <textarea id="textJoin" placeholder="Your side of the story..."></textarea>
+    <button class="btn btn-primary" id="submitJoin">Get My Score</button>
+    <button class="btn btn-secondary" id="backFromJoin" style="margin-top:10px;">Back</button>
+  </div>
+
+  <div class="screen" id="loading">
+    <div class="spinner"></div>
+    <div class="load-text" id="loadingText">reading the situation...</div>
+  </div>
+
+  <div class="screen" id="resultSingle">
+    <div class="card" id="singleCard"></div>
+    <div class="code-display" id="codeDisplayWrap" style="display:none;">
+      <div class="label">Send this code to them — once they answer, unlock the full verdict</div>
+      <div class="code-box" id="codeBox"></div>
+    </div>
+    <div class="referral-box">
+      <div class="referral-top"><span class="lbl">🎁 Referral unlock</span><span class="val" id="referralCountText">0/3</span></div>
+      <div class="referral-track"><div class="referral-fill" id="referralFill" style="width:0%;"></div></div>
+      <div class="referral-hint">Get 3 different people to complete their side of a reading with your code. Unlocks unlimited premium — free, forever.</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-outline-gold" id="saveCardBtn1">↓ Save Card</button>
+      <button class="btn btn-secondary" id="checkStatusBtn">Check Answer</button>
+    </div>
+    <button class="btn btn-secondary" id="restartBtn1" style="margin-top:10px;">Start Over</button>
+  </div>
+
+  <div class="screen" id="guessScreen">
+    <div class="flag-row">🔮</div>
+    <h1>Before we reveal it...</h1>
+    <p class="sub">Both sides are in. What do you think your Compatibility Score will be?</p>
+    <div class="guess-slider-wrap">
+      <div class="guess-num" id="guessNumDisplay">50</div>
+      <input type="range" id="guessSlider" min="0" max="100" value="50">
+      <div class="guess-hint">Drag to set your guess</div>
+    </div>
+    <button class="btn btn-gold" id="submitGuess" style="margin-top:20px;">Lock In Guess & Reveal</button>
+  </div>
+
+  <div class="screen" id="resultCompat">
+    <div class="card paywall" id="compatCard"></div>
+    <div class="btn-row" id="compatBtnRow" style="display:none;">
+      <button class="btn btn-outline-gold" id="saveCardBtn2">↓ Save Card</button>
+      <button class="btn btn-secondary" id="restartBtn2">Start Over</button>
+    </div>
+    <button class="btn btn-secondary" id="restartBtn2b" style="margin-top:10px;">Start Over</button>
+  </div>
+
+  <div class="screen" id="leaderboard">
+    <h1 style="font-size:24px;">Today's Worst 🚩</h1>
+    <p class="sub">Anonymous. Ranked by red-flag score. Could yours make the list?</p>
+    <div id="lbList"></div>
+    <button class="btn btn-secondary" id="backFromLb" style="margin-top:10px;">Back</button>
+  </div>
+</div>
+
+<canvas id="shareCanvas" width="1080" height="1920" style="display:none;"></canvas>
+
+<script>
+const screens = {};
+['landing','entryFresh','entryJoin','loading','resultSingle','guessScreen','resultCompat','leaderboard'].forEach(id=>{
+  screens[id] = document.getElementById(id);
+});
+function show(id){ Object.values(screens).forEach(s=>s.classList.remove('active')); screens[id].classList.add('active'); }
+
+let currentCode = null;
+let lastSingleResult = null;
+let lastCompat = null;
+let userGuess = 50;
+let unlocked = false;
+
+document.getElementById('startFresh').onclick = () => show('entryFresh');
+document.getElementById('haveCode').onclick = () => show('entryJoin');
+document.getElementById('backFromFresh').onclick = () => show('landing');
+document.getElementById('backFromJoin').onclick = () => show('landing');
+document.getElementById('leaderboardTag').onclick = () => loadLeaderboard();
+document.getElementById('backFromLb').onclick = () => show('landing');
+
+function genCode(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c = '';
+  for(let i=0;i<5;i++) c += chars[Math.floor(Math.random()*chars.length)];
+  return c;
+}
+
+async function callAI(text, extraInstruction){
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6", max_tokens: 700,
+      messages: [{ role: "user", content: `You are a witty, sharp "red flag reader" for a fun relationship-insight app. ${extraInstruction}
+Respond with ONLY raw JSON, no markdown fences, in this exact shape:
+{
+  "score": <0-100 int, higher = more red flags>,
+  "flags": [
+    {"type":"red","label":"<short punchy label, 3-5 words>","detail":"<max 12 words>"},
+    {"type":"red","label":"...","detail":"..."},
+    {"type":"green","label":"...","detail":"..."}
+  ],
+  "verdict": "<one sharp, slightly playful sentence, max 24 words>"
+}
+Include 3-5 flags total, mix of red (concerning) and green (reassuring) if warranted. Never give medical/legal advice, never encourage self-harm framing, keep it fun but genuinely insightful.
+TEXT: """${text}"""` }]
+    })
+  });
+  const data = await response.json();
+  const textBlock = data.content.find(b => b.type === 'text');
+  let cleaned = textBlock.text.trim().replace(/^```json/i,'').replace(/^```/,'').replace(/```$/,'').trim();
+  return JSON.parse(cleaned);
+}
+
+async function callCompatAI(sideAText, sideBText){
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6", max_tokens: 500,
+      messages: [{ role: "user", content: `You are a sharp, fair relationship-insight engine. You've been given BOTH sides of a situationship, written independently by each person. Compare them and give a compatibility read.
+Respond with ONLY raw JSON:
+{
+  "compatScore": <0-100 int, higher = better aligned/healthier match>,
+  "summary": "<2-3 sentences, balanced, specific to the gap or alignment between the two accounts, max 60 words>"
+}
+PERSON A's ACCOUNT: """${sideAText}"""
+PERSON B's ACCOUNT: """${sideBText}"""` }]
+    })
+  });
+  const data = await response.json();
+  const textBlock = data.content.find(b => b.type === 'text');
+  let cleaned = textBlock.text.trim().replace(/^```json/i,'').replace(/^```/,'').replace(/```$/,'').trim();
+  return JSON.parse(cleaned);
+}
+
+function renderFlags(flags){
+  return flags.map(f => `
+    <div class="flag-item">
+      <div class="flag-icon">${f.type === 'red' ? '🚩' : '💚'}</div>
+      <div class="flag-text"><b>${f.label}</b>${f.detail}</div>
+    </div>`).join('');
+}
+function scoreColor(score){ if(score >= 70) return 'var(--red)'; if(score >= 40) return 'var(--yellow)'; return 'var(--green)'; }
+
+async function getReferralCount(){
+  try{ const r = await window.storage.get('myReferralCount', false); return r ? parseInt(r.value,10) : 0; }
+  catch(e){ return 0; }
+}
+async function setReferralCount(n){ await window.storage.set('myReferralCount', String(n), false); }
+async function isPremiumUnlocked(){
+  try{ const r = await window.storage.get('premiumUnlocked', false); return r && r.value === 'true'; }
+  catch(e){ return false; }
+}
+
+async function pushLeaderboardEntry(score){
+  try{
+    const key = 'leaderboard:' + Date.now() + '-' + Math.floor(Math.random()*10000);
+    await window.storage.set(key, JSON.stringify({ score, ts: Date.now() }), true);
+  } catch(e){ console.error(e); }
+}
+
+async function loadLeaderboard(){
+  show('leaderboard');
+  const lbList = document.getElementById('lbList');
+  lbList.innerHTML = '<div class="empty-lb">Loading...</div>';
+  try{
+    const listRes = await window.storage.list('leaderboard:', true);
+    const keys = (listRes && listRes.keys) ? listRes.keys : [];
+    if(keys.length === 0){ lbList.innerHTML = '<div class="empty-lb">No reads yet today. Be the first 🚩</div>'; return; }
+    const entries = [];
+    for(const k of keys.slice(-50)){
+      try{ const r = await window.storage.get(k, true); if(r) entries.push(JSON.parse(r.value)); } catch(e){}
+    }
+    entries.sort((a,b) => b.score - a.score);
+    const top = entries.slice(0,5);
+    lbList.innerHTML = top.map((e,i) => `
+      <div class="lb-row">
+        <div class="lb-rank">#${i+1}</div>
+        <div class="lb-score" style="color:${scoreColor(e.score)}">${e.score}</div>
+        <div class="lb-meta">Anonymous read</div>
+      </div>`).join('');
+  } catch(e){ console.error(e); lbList.innerHTML = '<div class="empty-lb">Couldn\'t load right now.</div>'; }
+}
+
+document.getElementById('submitFresh').onclick = async () => {
+  const text = document.getElementById('textFresh').value.trim();
+  if(!text) return;
+  document.getElementById('loadingText').textContent = 'reading the situation...';
+  show('loading');
+  try{
+    const result = await callAI(text, "This is a fresh reading — just this one person's account.");
+    currentCode = genCode();
+    await window.storage.set('situationship:' + currentCode, JSON.stringify({ sideA: { text, result }, sideB: null, referralCredited: false }), true);
+    pushLeaderboardEntry(result.score);
+    renderSingleResult(result, true);
+  } catch(e){ console.error(e); alert('Something went wrong reading that — try again.'); show('entryFresh'); }
+};
+
+document.getElementById('submitJoin').onclick = async () => {
+  const code = document.getElementById('codeInput').value.trim().toUpperCase();
+  const text = document.getElementById('textJoin').value.trim();
+  if(!code || !text) return;
+  document.getElementById('loadingText').textContent = 'reading the situation...';
+  show('loading');
+  try{
+    const existing = await window.storage.get('situationship:' + code, true);
+    if(!existing){ alert('Code not found — double check it.'); show('entryJoin'); return; }
+    const data = JSON.parse(existing.value);
+    const result = await callAI(text, "This is the second person's account in an existing situationship read.");
+    data.sideB = { text, result };
+    await window.storage.set('situationship:' + code, JSON.stringify(data), true);
+    pushLeaderboardEntry(result.score);
+    currentCode = code;
+    renderSingleResult(result, false);
+  } catch(e){ console.error(e); alert('Something went wrong — try again.'); show('entryJoin'); }
+};
+
+async function renderSingleResult(result, showCode){
+  lastSingleResult = result;
+  const card = document.getElementById('singleCard');
+  card.innerHTML = `
+    <div class="score-wrap">
+      <div class="score-num" style="color:${scoreColor(result.score)}">${result.score}</div>
+      <div class="score-label">Red Flag Score / 100</div>
+    </div>
+    <div class="flags-list">${renderFlags(result.flags)}</div>
+    <div class="verdict-box"><b>Read:</b> ${result.verdict}</div>
+  `;
+  const codeWrap = document.getElementById('codeDisplayWrap');
+  const checkBtn = document.getElementById('checkStatusBtn');
+  if(showCode){
+    document.getElementById('codeBox').textContent = currentCode;
+    codeWrap.style.display = 'block';
+    checkBtn.textContent = 'Check Answer';
+  } else {
+    codeWrap.style.display = 'none';
+    checkBtn.textContent = 'See Compatibility';
+  }
+  const refCount = await getReferralCount();
+  document.getElementById('referralCountText').textContent = Math.min(refCount,3) + '/3';
+  document.getElementById('referralFill').style.width = (Math.min(refCount,3)/3*100) + '%';
+  show('resultSingle');
+}
+
+document.getElementById('checkStatusBtn').onclick = async () => {
+  document.getElementById('loadingText').textContent = 'checking for their side...';
+  show('loading');
+  try{
+    const existing = await window.storage.get('situationship:' + currentCode, true);
+    const data = JSON.parse(existing.value);
+    if(!data.sideA || !data.sideB){
+      alert("They haven't submitted their side yet — check back soon.");
+      show('resultSingle');
+      return;
+    }
+    if(!data.referralCredited){
+      data.referralCredited = true;
+      await window.storage.set('situationship:' + currentCode, JSON.stringify(data), true);
+      const newCount = (await getReferralCount()) + 1;
+      await setReferralCount(newCount);
+      if(newCount >= 3){ await window.storage.set('premiumUnlocked', 'true', false); }
+    }
+    window._pendingSideA = data.sideA.text;
+    window._pendingSideB = data.sideB.text;
+    show('guessScreen');
+  } catch(e){ console.error(e); alert('Something went wrong — try again.'); show('resultSingle'); }
+};
+
+const guessSlider = document.getElementById('guessSlider');
+const guessNumDisplay = document.getElementById('guessNumDisplay');
+guessSlider.addEventListener('input', () => { guessNumDisplay.textContent = guessSlider.value; });
+
+document.getElementById('submitGuess').onclick = async () => {
+  userGuess = parseInt(guessSlider.value, 10);
+  document.getElementById('loadingText').textContent = 'calculating compatibility...';
+  show('loading');
+  try{
+    const compat = await callCompatAI(window._pendingSideA, window._pendingSideB);
+    lastCompat = compat;
+    unlocked = await isPremiumUnlocked();
+    renderCompatResult(compat);
+  } catch(e){ console.error(e); alert('Something went wrong — try again.'); show('resultSingle'); }
+};
+
+function renderCompatResult(compat){
+  const card = document.getElementById('compatCard');
+  const gap = Math.abs(compat.compatScore - userGuess);
+  let gapText = gap <= 5 ? "🎯 Scary accurate — you read the room perfectly." :
+                gap <= 15 ? "Pretty close — decent read on the situation." :
+                "Way off — the situation isn't what it seemed.";
+  const inner = `
+    <div class="compare-row">
+      <div class="compare-item"><div class="num" style="color:var(--yellow)">${userGuess}</div><div class="lbl">Your Guess</div></div>
+      <div class="compare-item"><div class="num" style="color:${scoreColor(100-compat.compatScore)}">${compat.compatScore}</div><div class="lbl">Actual Score</div></div>
+    </div>
+    <div class="compare-gap">${gapText}</div>
+    <div class="verdict-box"><b>Full Verdict:</b> ${compat.summary}</div>
+  `;
+  card.innerHTML = `<div class="${unlocked ? '' : 'paywall-blur'}">${inner}</div>` +
+    (unlocked ? '' : `
+    <div class="paywall-overlay">
+      <div class="lock">🔒</div>
+      <h3>Unlock the Full Verdict</h3>
+      <p>See how close your guess was, and the real compatibility read.</p>
+      <button class="btn btn-gold" id="unlockBtn">Unlock — $4.99</button>
+    </div>`);
+  document.getElementById('compatBtnRow').style.display = unlocked ? 'flex' : 'none';
+  document.getElementById('restartBtn2b').style.display = unlocked ? 'none' : 'block';
+  show('resultCompat');
+  if(!unlocked){
+    document.getElementById('unlockBtn').onclick = () => { unlocked = true; renderCompatResult(compat); };
+  }
+}
+
+document.getElementById('restartBtn1').onclick = () => location.reload();
+document.getElementById('restartBtn2').onclick = () => location.reload();
+document.getElementById('restartBtn2b').onclick = () => location.reload();
+
+/* share card generation */
+function wrapText(ctx, text, x, y, maxWidth, lineHeight){
+  const words = text.split(' ');
+  let line = '', lines = [];
+  for(let n=0; n<words.length; n++){
+    const testLine = line + words[n] + ' ';
+    if(ctx.measureText(testLine).width > maxWidth && n > 0){ lines.push(line); line = words[n] + ' '; }
+    else { line = testLine; }
+  }
+  lines.push(line);
+  lines.forEach((l, i) => ctx.fillText(l.trim(), x, y + i*lineHeight));
+}
+function drawShareCardBase(ctx, W, H){
+  ctx.fillStyle = '#160A0D'; ctx.fillRect(0,0,W,H);
+  let g1 = ctx.createRadialGradient(W*0.1,H*0.02,0,W*0.1,H*0.02,900);
+  g1.addColorStop(0,'rgba(230,57,80,0.28)'); g1.addColorStop(1,'rgba(230,57,80,0)');
+  ctx.fillStyle = g1; ctx.fillRect(0,0,W,H);
+  let g2 = ctx.createRadialGradient(W*1.05,H*0.15,0,W*1.05,H*0.15,900);
+  g2.addColorStop(0,'rgba(255,201,60,0.16)'); g2.addColorStop(1,'rgba(255,201,60,0)');
+  ctx.fillStyle = g2; ctx.fillRect(0,0,W,H);
+  ctx.textAlign = 'center';
+  ctx.font = '700 50px Fraunces, serif';
+  ctx.fillStyle = '#F7EDE8'; ctx.fillText('situation', W/2-70, 140);
+  ctx.fillStyle = '#E63950'; ctx.fillText('ship', W/2+150, 140);
+}
+function downloadCanvas(canvas, filename){
+  canvas.toBlob((blob) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  }, 'image/png');
+}
+function generateSingleShareCard(){
+  const canvas = document.getElementById('shareCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  drawShareCardBase(ctx, W, H);
+  const r = lastSingleResult;
+  ctx.font = '400 30px "JetBrains Mono", monospace'; ctx.fillStyle = '#B08C8C';
+  ctx.fillText('RED FLAG SCORE', W/2, 340);
+  let grad = ctx.createLinearGradient(W/2-200,0,W/2+200,0);
+  const c = r.score >= 70 ? ['#E63950','#ff6b7f'] : r.score >= 40 ? ['#FFC93C','#ffb000'] : ['#5FD088','#3fb56a'];
+  grad.addColorStop(0, c[0]); grad.addColorStop(1, c[1]);
+  ctx.font = '700 260px Fraunces, serif'; ctx.fillStyle = grad; ctx.fillText(r.score, W/2, 620);
+  ctx.font = '400 28px "JetBrains Mono", monospace'; ctx.fillStyle = '#B08C8C'; ctx.fillText('OUT OF 100', W/2, 670);
+  let y = 800;
+  r.flags.slice(0,4).forEach(f => {
+    ctx.textAlign = 'left';
+    ctx.font = '600 32px "Space Grotesk", sans-serif'; ctx.fillStyle = f.type === 'red' ? '#E63950' : '#5FD088';
+    ctx.fillText((f.type === 'red' ? '🚩 ' : '💚 ') + f.label, W/2-380, y);
+    ctx.font = '400 24px "Space Grotesk", sans-serif'; ctx.fillStyle = '#B08C8C';
+    ctx.fillText(f.detail, W/2-380, y+38);
+    y += 100;
+  });
+  ctx.textAlign = 'center';
+  ctx.font = 'italic 500 36px Fraunces, serif'; ctx.fillStyle = '#F7EDE8';
+  wrapText(ctx, '"' + r.verdict + '"', W/2, y+40, 820, 48);
+  ctx.font = '400 28px "JetBrains Mono", monospace'; ctx.fillStyle = '#B08C8C';
+  ctx.fillText('get your read → situationship app', W/2, 1850);
+  downloadCanvas(canvas, 'my-red-flag-score.png');
+}
+function generateCompatShareCard(){
+  const canvas = document.getElementById('shareCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  drawShareCardBase(ctx, W, H);
+  const c = lastCompat;
+  ctx.font = '400 30px "JetBrains Mono", monospace'; ctx.fillStyle = '#B08C8C';
+  ctx.fillText('COMPATIBILITY SCORE', W/2, 340);
+  let grad = ctx.createLinearGradient(W/2-200,0,W/2+200,0);
+  grad.addColorStop(0, '#FFC93C'); grad.addColorStop(1, '#5FD088');
+  ctx.font = '700 260px Fraunces, serif'; ctx.fillStyle = grad; ctx.fillText(c.compatScore, W/2, 620);
+  ctx.font = '400 28px "JetBrains Mono", monospace'; ctx.fillStyle = '#B08C8C'; ctx.fillText('OUT OF 100', W/2, 670);
+  ctx.font = '500 32px "Space Grotesk", sans-serif'; ctx.fillStyle = '#F7EDE8';
+  ctx.fillText('My guess: ' + userGuess, W/2, 760);
+  ctx.font = 'italic 500 36px Fraunces, serif'; ctx.fillStyle = '#F7EDE8';
+  wrapText(ctx, '"' + c.summary + '"', W/2, 900, 820, 48);
+  ctx.font = '400 28px "JetBrains Mono", monospace'; ctx.fillStyle = '#B08C8C';
+  ctx.fillText('get your read → situationship app', W/2, 1850);
+  downloadCanvas(canvas, 'my-compatibility-score.png');
+}
+document.getElementById('saveCardBtn1').onclick = generateSingleShareCard;
+document.getElementById('saveCardBtn2').onclick = generateCompatShareCard;
+</script>
+</body>
+</html>
